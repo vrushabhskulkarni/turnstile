@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FormFlow CAPTCHA Test</title>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      max-width: 600px; 
+      margin: 50px auto;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+    .container {
+      background: white;
+      padding: 40px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    h1 {
+      color: #333;
+      margin-bottom: 10px;
+    }
+    .subtitle {
+      color: #666;
+      margin-bottom: 30px;
+    }
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 500;
+      color: #333;
+    }
+    input, textarea {
+      width: 100%;
+      padding: 12px;
+      margin-bottom: 20px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      font-size: 14px;
+      box-sizing: border-box;
+    }
+    textarea {
+      min-height: 120px;
+      resize: vertical;
+    }
+    button {
+      background: #f59e0b;
+      color: white;
+      padding: 12px 24px;
+      border: none;
+      border-radius: 6px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+    }
+    button:hover {
+      background: #d97706;
+    }
+    .captcha-container {
+      margin: 20px 0;
+      display: flex;
+      justify-content: center;
+    }
+    .info {
+      background: #fffbeb;
+      border-left: 4px solid #f59e0b;
+      padding: 12px 16px;
+      margin-bottom: 20px;
+      border-radius: 4px;
+      font-size: 14px;
+      color: #92400e;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🛡️ CAPTCHA Test Form</h1>
+    <p class="subtitle">Testing Cloudflare Turnstile integration</p>
+    
+    <div class="info">
+      <strong>⚠️ Important:</strong> Replace YOUR_SITE_KEY and YOUR_FORM_ENDPOINT below with your actual values!
+    </div>
+    
+    <form id="testForm" method="POST">
+      <label for="name">Name *</label>
+      <input 
+        type="text" 
+        id="name" 
+        name="name" 
+        required 
+        placeholder="John Doe"
+      >
+      
+      <label for="email">Email *</label>
+      <input 
+        type="email" 
+        id="email" 
+        name="email" 
+        required 
+        placeholder="john@example.com"
+      >
+      
+      <label for="message">Message *</label>
+      <textarea 
+        id="message" 
+        name="message" 
+        required 
+        placeholder="Your message here..."
+      ></textarea>
+      
+      <!-- Cloudflare Turnstile Widget -->
+      <div class="captcha-container">
+        <div class="cf-turnstile" 
+             data-sitekey="0x4AAAAAACFSNXQ8mz2Zw6sy"
+             data-theme="light"
+             data-callback="onTurnstileSuccess"></div>
+      </div>
+      
+      <button type="submit">Submit Form</button>
+    </form>
+    
+    <div id="result" style="margin-top: 20px;"></div>
+  </div>
+  
+  <script>
+    function onTurnstileSuccess(token) {
+      console.log('✓ Turnstile CAPTCHA verified!', token);
+    }
+    
+    document.getElementById('testForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const formData = new FormData(e.target);
+      const resultDiv = document.getElementById('result');
+      
+      // REPLACE THIS WITH YOUR ACTUAL FORM ENDPOINT
+      const endpoint = 'https://form-service-worker.vrushabhskulkarni.workers.dev/api/submit/f347e999-5b06-4d0e-b9c8-ae5c97dc66bd'; // e.g., https://form-service-worker.workers.dev/api/submit/abc-123
+      
+      if (endpoint === 'YOUR_FORM_ENDPOINT') {
+        resultDiv.innerHTML = '<div style="background: #fee; color: #c00; padding: 12px; border-radius: 6px;">⚠️ Please update YOUR_FORM_ENDPOINT in the code!</div>';
+        return;
+      }
+      
+      resultDiv.innerHTML = '<div style="background: #e0e7ff; color: #4338ca; padding: 12px; border-radius: 6px;">Submitting...</div>';
+      
+      try {
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          body: formData,
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok) {
+          resultDiv.innerHTML = '<div style="background: #d1fae5; color: #065f46; padding: 12px; border-radius: 6px;">✓ Form submitted successfully!</div>';
+          e.target.reset();
+          // Reset Turnstile widget
+          turnstile.reset();
+        } else {
+          resultDiv.innerHTML = `<div style="background: #fee2e2; color: #991b1b; padding: 12px; border-radius: 6px;">✗ Error: ${data.error || 'Submission failed'}</div>`;
+        }
+      } catch (error) {
+        resultDiv.innerHTML = `<div style="background: #fee2e2; color: #991b1b; padding: 12px; border-radius: 6px;">✗ Network error: ${error.message}</div>`;
+      }
+    });
+  </script>
+</body>
+</html>
